@@ -3,10 +3,13 @@ package com.oneco.backend.family.infrastructure.persistence;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
 
 import com.oneco.backend.family.application.port.out.FamilyRelationPersistencePort;
+import com.oneco.backend.family.domain.exception.constant.FamilyErrorCode;
 import com.oneco.backend.family.domain.relation.FamilyRelation;
+import com.oneco.backend.global.exception.BaseException;
 import com.oneco.backend.member.domain.MemberId;
 
 import lombok.RequiredArgsConstructor;
@@ -18,7 +21,11 @@ public class FamilyRelationPersistenceAdapter implements FamilyRelationPersisten
 
 	@Override
 	public FamilyRelation save(FamilyRelation relation) {
-		return repository.save(relation);
+		try {
+			return repository.saveAndFlush(relation);
+		} catch (DataIntegrityViolationException exception) {
+			throw BaseException.from(FamilyErrorCode.FAMILY_RELATION_ALREADY_EXISTS);
+		}
 	}
 
 	@Override

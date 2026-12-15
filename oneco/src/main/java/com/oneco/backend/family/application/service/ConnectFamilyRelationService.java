@@ -1,6 +1,5 @@
 package com.oneco.backend.family.application.service;
 
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -48,16 +47,7 @@ public class ConnectFamilyRelationService implements ConnectFamilyRelationUseCas
 				existingRelation.reconnect();
 				return existingRelation;
 			})
-			.orElseGet(() -> {
-				// 없으면 새로운 가족 관계 생성
-				FamilyRelation newRelation = FamilyRelation.connect(parentId, childId);
-				try {
-					return relationPort.save(newRelation);
-				} catch (DataIntegrityViolationException e) {
-					// 동시성으로 인한 유니크 제약 위반을 도메인 예외로 변환
-					throw BaseException.from(FamilyErrorCode.FAMILY_RELATION_ALREADY_EXISTS);
-				}
-			});
+			.orElseGet(() -> relationPort.save(FamilyRelation.connect(parentId, childId)));
 
 		return FamilyRelationResult.of(
 			relation.getId(),

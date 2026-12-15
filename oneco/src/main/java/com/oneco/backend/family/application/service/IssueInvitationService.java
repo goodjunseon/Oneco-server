@@ -13,14 +13,11 @@ import com.oneco.backend.family.application.port.out.InvitationCodeGenerator;
 import com.oneco.backend.family.application.port.out.InvitationCodeStorePort;
 import com.oneco.backend.family.application.port.out.MemberLookupPort;
 import com.oneco.backend.family.domain.exception.constant.FamilyErrorCode;
-import com.oneco.backend.family.domain.invitation.dto.FamilyInvitationRedisInfo;
 import com.oneco.backend.global.exception.BaseException;
 import com.oneco.backend.member.domain.MemberId;
 
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 
-@Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional
@@ -44,7 +41,7 @@ public class IssueInvitationService implements IssueInvitationUseCase {
 		// =============================
 		// 기존에 발급된 초대 코드가 있는지 확인
 		// =============================
-		Optional<String> existingCode = storePort.findCodeByInviterId(inviterId.getValue());
+		Optional<String> existingCode = storePort.findCodeByInviterId(inviterId);
 		if (existingCode.isPresent()) {
 			String code = existingCode.get(); // 기존 초대 코드를 재사용한다.
 			// 남은 유효 기간 조회(조회 실패 시, 기본 만료시간으로 초기화 한다)
@@ -54,12 +51,7 @@ public class IssueInvitationService implements IssueInvitationUseCase {
 
 		// 초대 코드 객체 생성
 		String code = codeGenerator.generate();
-		FamilyInvitationRedisInfo info = FamilyInvitationRedisInfo.builder()
-			.inviterId(inviterId.getValue())
-			.build();
-
-		// 초대 코드 저장
-		storePort.save(code, info, Duration.ofSeconds(DEFAULT_EXPIRES_IN_SECONDS));
+		storePort.save(code, inviterId, Duration.ofSeconds(DEFAULT_EXPIRES_IN_SECONDS));
 
 		// 결과 반환
 		return new IssueInvitationResult(code, DEFAULT_EXPIRES_IN_SECONDS);

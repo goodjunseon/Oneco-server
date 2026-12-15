@@ -11,7 +11,6 @@ import com.oneco.backend.family.application.port.in.ConnectFamilyRelationUseCase
 import com.oneco.backend.family.application.port.out.InvitationCodeStorePort;
 import com.oneco.backend.family.application.port.out.MemberLookupPort;
 import com.oneco.backend.family.domain.exception.constant.FamilyErrorCode;
-import com.oneco.backend.family.domain.invitation.dto.FamilyInvitationRedisInfo;
 import com.oneco.backend.global.exception.BaseException;
 import com.oneco.backend.member.domain.MemberId;
 
@@ -36,11 +35,10 @@ public class AcceptInvitationService implements AcceptInvitationUseCase {
 		// =======================================
 
 		// (1) 초대코드 검증
-		FamilyInvitationRedisInfo info = storePort.find(command.code())
+		MemberId inviterId = storePort.findInviterId(command.code())
 			.orElseThrow(() -> BaseException.from(FamilyErrorCode.FAMILY_INVITATION_CODE_INVALID));
 
 		// 초대자 ID 와 초대받는자 ID 가져오기
-		MemberId inviterId = MemberId.of(info.getInviterId());
 		MemberId inviteeId = MemberId.of(command.inviteeId());
 
 		// (2) 초대자와 초대받는자가 동일인인지 검증
