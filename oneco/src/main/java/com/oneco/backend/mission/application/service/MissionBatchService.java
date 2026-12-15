@@ -7,7 +7,7 @@ import java.util.List;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-import com.oneco.backend.mission.application.port.out.MissionPersistencePort;
+import com.oneco.backend.mission.application.port.out.MissionBatchPort;
 import com.oneco.backend.mission.domain.mission.Mission;
 
 import lombok.RequiredArgsConstructor;
@@ -19,10 +19,10 @@ import lombok.extern.slf4j.Slf4j;
 @Component
 @RequiredArgsConstructor
 public class MissionBatchService {
-	// 1. MissionPersistencePort를 이용하여 마감기한이 지난 미션들을 DB 에서 조회한다.
+	// 1. MissionBatchPort를 이용하여 마감기한이 지난 미션들을 DB 에서 조회한다.
 	// 2. 조회된 미션들을 순회하며 MissionStatusChanger.toFailed()를 호출한다.
 
-	private final MissionPersistencePort missionPort;
+	private final MissionBatchPort missionPort;
 	private final MissionStatusChanger missionStatusChanger;
 
 	// 매일 자정에 실행한다.

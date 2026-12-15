@@ -119,34 +119,26 @@ public class Mission extends BaseTimeEntity {
 
 	// === 미션 상태 변경 메서드 ===
 
-	// 미션 승인 요청
-	public void requestApproval() {
-		// TODO: 상태 전환 가능 여부 검증 로직 추가 ->
-		this.status = MissionStatus.APPROVAL_REQUEST;
-	}
-
-	// 미션 승인 수락
-	public void acceptApproval() {
-		// 미션 승인 수락은 승인 요청 상태에서만 가능
-		if (this.status != MissionStatus.APPROVAL_REQUEST) {
-			throw BaseException.from(
-				MissionErrorCode.INVALID_UPDATE_MISSION_STATUS,
-				"미션 승인 수락은 승인 요청 상태에서만 가능합니다."
-			);
+	public void decideApproval(MemberId actor, boolean accepted, LocalDate today) {
+		if (!recipientId.equals(actor)) {
+			throw BaseException.from(MissionErrorCode.MISSION_APPROVAL_FORBIDDEN,
+				"미션 수신자가 아닌 사용자는 승인/거절할 수 없습니다.");
 		}
-		this.status = MissionStatus.APPROVAL_ACCEPTED;
-	}
-
-	// 미션 승인 거절
-	public void rejectApproval() {
-		// 미션 승인 거절은 승인 요청 상태에서만 가능
-		if (this.status != MissionStatus.APPROVAL_REQUEST) {
-			throw BaseException.from(
-				MissionErrorCode.INVALID_UPDATE_MISSION_STATUS,
-				"미션 승인 거절은 승인 요청 상태에서만 가능합니다."
-			);
+		if (status != MissionStatus.APPROVAL_REQUEST) {
+			throw BaseException.from(MissionErrorCode.INVALID_UPDATE_MISSION_STATUS,
+				"승인/거절은 APPROVAL_REQUEST 상태에서만 가능합니다.");
 		}
-		this.status = MissionStatus.APPROVAL_REJECTED;
+		if (today.isAfter(period.getEndDate())) {
+			throw BaseException.from(MissionErrorCode.LATE_MISSION_APPROVAL,
+				"미션 종료일이 지난 후에는 승인할 수 없습니다.");
+		}
+		if (!accepted) {
+			status = MissionStatus.APPROVAL_REJECTED;
+		} else if (today.isBefore(period.getStartDate())) {
+			status = MissionStatus.APPROVAL_ACCEPTED;
+		} else {
+			status = MissionStatus.IN_PROGRESS;
+		}
 	}
 
 	// 미션 진행 중

@@ -1,6 +1,6 @@
 package com.oneco.backend.mission.domain.policy;
 
-import static com.oneco.backend.mission.domain.policy.MissionSuccessPolicy.*;
+import static com.oneco.backend.mission.domain.policy.MissionSuccessPolicy.requiredCorrectAnswers;
 
 import org.springframework.stereotype.Component;
 
@@ -18,11 +18,8 @@ public class MissionFailurePolicy {
 
 	// 미션 실패 여부 판단 메서드 (필요 정답 수를 직접 전달)
 	public MissionFailureJudgement isMissionFailed(int totalQuestions, int userWrongAnswers) {
-		validateTotalQuestions(totalQuestions);
-		validateUserAnswers(userWrongAnswers);
-
-		// 필요 정답 수 계산
 		int requiredCorrectAnswers = calculateRequiredCorrectAnswers(totalQuestions);
+		validateUserAnswers(userWrongAnswers);
 
 		int allowedWrongAnswers = totalQuestions - requiredCorrectAnswers;
 		int remainingWrongAnswers = allowedWrongAnswers - userWrongAnswers;
@@ -36,8 +33,7 @@ public class MissionFailurePolicy {
 	// 필요 정답 수 계산하는 메서드
 	public int calculateRequiredCorrectAnswers(int totalQuestions) {
 		validateTotalQuestions(totalQuestions);
-		// 예: 30(총 문항수) * 0.8(성공률) = 24(필요 정답수)
-		return (int)Math.ceil(totalQuestions * MIN_SUCCESS_RATE); // 올림 처리
+		return requiredCorrectAnswers(totalQuestions);
 	}
 
 	private void validateTotalQuestions(int totalQuestions) {
