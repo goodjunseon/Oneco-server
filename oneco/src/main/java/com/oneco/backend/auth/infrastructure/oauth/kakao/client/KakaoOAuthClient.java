@@ -22,13 +22,6 @@ public class KakaoOAuthClient {
 
 	public KakaoTokenResponse requestAccessToken(String authorizationCode) {
 
-		log.info("Requesting Kakao access token with authorization code: {}", authorizationCode);
-		log.info("Kakao OAuth Properties - Client ID: {}, Client Secret: {}, Redirect URI: {}",
-			kakaoOAuthProperties.getClientId(),
-			kakaoOAuthProperties.getClientSecret(),
-			kakaoOAuthProperties.getRedirectUri()
-		);
-
 		KakaoTokenResponse response = kakaoAuthFeignClient.requestAccessToken(
 			"authorization_code",
 			kakaoOAuthProperties.getClientId(),
@@ -36,7 +29,6 @@ public class KakaoOAuthClient {
 			kakaoOAuthProperties.getRedirectUri(),
 			authorizationCode
 		);
-		log.info("Kakao Token Response received: {}", response);
 
 		if (response == null || response.accessToken() == null) {
 			throw BaseException.from(KakaoErrorCode.OAUTH_FAILED);

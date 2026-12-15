@@ -7,7 +7,6 @@ import java.util.Base64;
 
 import org.junit.jupiter.api.Test;
 
-import com.oneco.backend.auth.domain.oauth.SocialProvider;
 import com.oneco.backend.global.exception.BaseException;
 import com.oneco.backend.global.exception.constant.JwtErrorCode;
 import com.oneco.backend.global.security.jwt.config.JwtMacAlgorithm;
@@ -32,7 +31,7 @@ class JwtTokenValidatorTest {
 	@Test
 	void validateAndGetClaims_whenPurposeMismatch_throws() {
 		Fixture fixture = createFixture();
-		String onboardingToken = fixture.provider().createOnboardingToken(SocialProvider.KAKAO, "sub-1");
+		String onboardingToken = fixture.provider().createOnboardingToken("KAKAO:sub-1");
 
 		BaseException ex = assertThrows(BaseException.class,
 			() -> fixture.validator().validateAndGetClaims(onboardingToken, JwtPurpose.ACCESS));

@@ -10,7 +10,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import com.oneco.backend.global.security.jwt.BearerTokenExtractor;
 import com.oneco.backend.global.security.jwt.config.JwtPurpose;
-import com.oneco.backend.global.security.jwt.JwtTokenProvider;
+import com.oneco.backend.global.security.jwt.JwtAuthenticationFactory;
 import com.oneco.backend.global.security.jwt.JwtTokenValidator;
 
 import io.jsonwebtoken.Claims;
@@ -38,7 +38,7 @@ import lombok.RequiredArgsConstructor;
 public class AccessTokenFilter extends OncePerRequestFilter {
 
 	private final JwtTokenValidator jwtTokenValidator;
-	private final JwtTokenProvider jwtTokenProvider;
+	private final JwtAuthenticationFactory authenticationFactory;
 
 	/**
 	 * Access 인증이 필요 없는 경로는 필터를 스킵한다.
@@ -83,10 +83,7 @@ public class AccessTokenFilter extends OncePerRequestFilter {
 		 */
 		Claims claims = jwtTokenValidator.validateAndGetClaims(token, JwtPurpose.ACCESS);
 
-		/**
-		 *   JwtTokenProvider가 "Claims 기반 Authentication 생성" 오버로드를 제공하는 것.
-		 */
-		Authentication authentication = jwtTokenProvider.getAuthentication(claims);
+		Authentication authentication = authenticationFactory.fromClaims(claims);
 
 		SecurityContextHolder.getContext().setAuthentication(authentication);
 

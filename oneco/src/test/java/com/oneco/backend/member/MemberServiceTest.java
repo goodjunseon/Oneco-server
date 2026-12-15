@@ -15,15 +15,14 @@ import com.oneco.backend.global.exception.BaseException;
 import com.oneco.backend.member.application.service.MemberService;
 import com.oneco.backend.member.domain.exception.constant.MemberErrorCode;
 import com.oneco.backend.member.domain.Member;
-import com.oneco.backend.member.infrastructure.persistence.MemberJpaRepository;
-import com.oneco.backend.member.domain.MemberStatus;
+import com.oneco.backend.member.application.port.out.MemberPersistencePort;
 import com.oneco.backend.member.domain.SystemRole;
 
 @ExtendWith(MockitoExtension.class)
 class MemberServiceTest {
 
 	@Mock
-	private MemberJpaRepository memberJpaRepository;
+	private MemberPersistencePort memberPort;
 
 	@InjectMocks
 	private MemberService memberService;
@@ -31,7 +30,7 @@ class MemberServiceTest {
 	@Test
 	void findByIdOrThrow_whenMemberExists_returnsMember() {
 		Member member = Member.createForOnboarding("profile", "nick", SystemRole.USER);
-		when(memberJpaRepository.findById(1L)).thenReturn(Optional.of(member));
+		when(memberPort.findById(1L)).thenReturn(Optional.of(member));
 
 		Member found = memberService.findByIdOrThrow(1L);
 
@@ -40,16 +39,9 @@ class MemberServiceTest {
 
 	@Test
 	void findByIdOrThrow_whenMissing_throwsUserNotFound() {
-		when(memberJpaRepository.findById(10L)).thenReturn(Optional.empty());
+		when(memberPort.findById(10L)).thenReturn(Optional.empty());
 
 		BaseException ex = assertThrows(BaseException.class, () -> memberService.findByIdOrThrow(10L));
 		assertEquals(MemberErrorCode.MEMBER_NOT_FOUND.getCode(), ex.getCode());
-	}
-
-
-	@Test
-	void canCompleteOnboarding_allowsOnlyOnboardingStatus() {
-		assertTrue(memberService.canCompleteOnboarding(MemberStatus.ONBOARDING));
-		assertFalse(memberService.canCompleteOnboarding(MemberStatus.ACTIVE));
 	}
 }
