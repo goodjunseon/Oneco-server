@@ -41,6 +41,10 @@ public class AttemptNo {
 		}
 	}
 
+	public int remainingAttempts() {
+		return MAX_VALUE - value;
+	}
+
 	public boolean isFirst() {
 		return value == 1;
 	}

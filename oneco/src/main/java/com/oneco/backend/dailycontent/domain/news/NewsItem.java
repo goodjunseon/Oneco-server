@@ -3,12 +3,10 @@ package com.oneco.backend.dailycontent.domain.news;
 import com.oneco.backend.dailycontent.domain.common.ImageFile;
 import com.oneco.backend.dailycontent.domain.common.WebLink;
 import com.oneco.backend.dailycontent.domain.exception.constant.ContentErrorCode;
-import com.oneco.backend.dailycontent.infrastructure.converter.NewsItemOrderConverter;
 import com.oneco.backend.global.exception.BaseException;
 
 import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.Column;
-import jakarta.persistence.Convert;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -40,7 +38,6 @@ public class NewsItem {
 	@Column(name = "title", nullable = false, length = 200)
 	private String title;
 
-	@Convert(converter = NewsItemOrderConverter.class)
 	@Column(name = "item_order", nullable = false)
 	private NewsItemOrder newsItemOrder;
 

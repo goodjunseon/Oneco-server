@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<entity-mappings xmlns="https://jakarta.ee/xml/ns/persistence/orm" version="3.1">
+    <entity class="com.oneco.backend.StudyRecord.domain.quizAttempt.QuizAttempt">
+        <convert attribute-name="quizIds"
+                 converter="com.oneco.backend.StudyRecord.infrastructure.converter.LongListJsonConverter"/>
+        <convert attribute-name="answers"
+                 converter="com.oneco.backend.StudyRecord.infrastructure.converter.LongIntMapJsonConverter"/>
+    </entity>
+</entity-mappings>

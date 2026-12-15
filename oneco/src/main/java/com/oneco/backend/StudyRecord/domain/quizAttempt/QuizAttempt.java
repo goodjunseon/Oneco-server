@@ -6,13 +6,10 @@ import java.util.Map;
 import java.util.Set;
 
 import com.oneco.backend.StudyRecord.domain.exception.constant.StudyErrorCode;
-import com.oneco.backend.StudyRecord.infrastructure.converter.LongIntMapJsonConverter;
-import com.oneco.backend.StudyRecord.infrastructure.converter.LongListJsonConverter;
 import com.oneco.backend.global.exception.BaseException;
 
 import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.Column;
-import jakarta.persistence.Convert;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -76,7 +73,6 @@ public class QuizAttempt {
 	 * - 제출 시 클라가 임의의 quizId를 보내올 수 있기 때문에
 	 * - DB에 저장된 문제와 비교 검증이 필요
 	 */
-	@Convert(converter = LongListJsonConverter.class)
 	@Column(name = "quiz_ids", nullable = false, columnDefinition = "TEXT")
 	private List<Long> quizIds;
 
@@ -84,7 +80,6 @@ public class QuizAttempt {
 	 * 제출된 답안 (quizId -> selectedIndex)
 	 * - 제출전에는 null일 수 있음
 	 */
-	@Convert(converter = LongIntMapJsonConverter.class)
 	@Column(name = "answers", columnDefinition = "json")
 	private Map<Long, Integer> answers;
 
@@ -167,19 +162,7 @@ public class QuizAttempt {
 			throw BaseException.from(StudyErrorCode.INVALID_QUIZ_SUBMISSION);
 		}
 
-		// 출제된 문제 집합 vs 제출된 문제 집합
-		// - Set으로 만들어서 비교
-		// keySet()는 Map에서 키들만 뽑아내서 Set으로 만들어줌
-		// - Set으로 만드는 이유
-		//  -> List는 순서가 다르면 동일성 비교에서 false가 나오기 때문
-		//   -> Set은 순서 상관없이 동일한 원소만 있으면 동일성 비교에서 true가 나오기 때문
-		//  -> 예: 출제 [101,205,309] / 제출 [309,205,101] 같은 케이스 허용
-		Set<Long> issued = new HashSet<>(this.quizIds);     // 서버가 출제한 quizIds(3개)
-		Set<Long> submitted = new HashSet<>(answers.keySet());             // 클라가 제출한 quizIds
-		if (!issued.equals(submitted)) {
-			// 예: 출제 [101,205,309] / 제출 [101,205,777] 또는 [101,205] 등
-			throw BaseException.from(StudyErrorCode.QUIZ_ID_MISMATCH);
-		}
+		validateIssuedQuizIds(answers.keySet());
 
 		// 5) 상태 반영
 		this.answers = Map.copyOf(answers); // 방어적 복사
@@ -190,6 +173,12 @@ public class QuizAttempt {
 
 		// 7) 상태 전이
 		this.attemptStatus = AttemptStatus.SUBMITTED;
+	}
+
+	public void validateIssuedQuizIds(Set<Long> submittedQuizIds) {
+		if (!new HashSet<>(quizIds).equals(submittedQuizIds)) {
+			throw BaseException.from(StudyErrorCode.QUIZ_ID_MISMATCH);
+		}
 	}
 
 	public boolean isSubmitted() {

@@ -7,7 +7,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.oneco.backend.StudyRecord.application.dto.result.MemberItem;
 import com.oneco.backend.StudyRecord.application.port.out.FamilyRelationQueryPort;
-import com.oneco.backend.family.domain.relation.FamilyRelation;
 import com.oneco.backend.family.infrastructure.persistence.FamilyRelationJpaRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -20,6 +19,8 @@ public class FamilyRelationQueryAdapter implements FamilyRelationQueryPort {
 	@Override
 	@Transactional(readOnly = true)
 	public List<MemberItem> findChildIdsByParentId(Long parentId) {
-		return familyRelationJpaRepository.findAllConnectedChildrenByParentId(parentId);
+		return familyRelationJpaRepository.findAllConnectedChildrenByParentId(parentId).stream()
+			.map(child -> new MemberItem(child.memberId(), child.nickname()))
+			.toList();
 	}
 }

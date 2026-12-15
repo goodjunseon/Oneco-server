@@ -1,9 +1,7 @@
 package com.oneco.backend.StudyRecord.application.service;
 
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -16,7 +14,7 @@ import com.oneco.backend.StudyRecord.application.dto.result.NewsItemSummary;
 import com.oneco.backend.StudyRecord.application.dto.result.SubmitQuizSubmissionResult;
 import com.oneco.backend.StudyRecord.application.port.dto.QuizForGrading;
 import com.oneco.backend.StudyRecord.application.port.in.SubmitQuizSubmissionUseCase;
-import com.oneco.backend.StudyRecord.application.port.out.DailyContentQueryPort;
+import com.oneco.backend.StudyRecord.application.port.out.DailyContentNewsQueryPort;
 import com.oneco.backend.StudyRecord.application.port.out.QuizQueryPort;
 import com.oneco.backend.StudyRecord.application.port.out.StudyRecordPersistencePort;
 import com.oneco.backend.StudyRecord.domain.exception.constant.StudyErrorCode;
@@ -35,7 +33,7 @@ public class SubmitQuizSubmissionService implements SubmitQuizSubmissionUseCase 
 
 	private final StudyRecordPersistencePort studyRecordPersistencePort;
 	private final QuizQueryPort quizQueryPort;
-	private final DailyContentQueryPort dailyContentQueryPort;
+	private final DailyContentNewsQueryPort dailyContentNewsQueryPort;
 
 	@Override
 	@Transactional
@@ -82,18 +80,7 @@ public class SubmitQuizSubmissionService implements SubmitQuizSubmissionUseCase 
 			throw BaseException.from(StudyErrorCode.INVALID_QUIZ_SUBMISSION);
 		}
 
-		// (2) answers.keySet과 quizIds 집합 동일성 체크
-		// (예시 : [101, 102, 103]/[101, 102, 103]  OK ,
-		//        [101, 102]/[101, 102, 103]  X , [101, 102, 104]/[101, 102, 103]  X)
-		Set<Long> issued = new HashSet<>(quizIds); //서버가 발급한 퀴즈 ID 집합
-		Set<Long> submitted = new HashSet<>(answers.keySet()); // 사용자가 제출한 퀴즈 ID 집합
-		log.info("발급된 퀴즈 ID 집합: {}", issued);
-		log.info("제출된 퀴즈 ID 집합: {}", submitted);
-
-		if (!issued.equals(submitted)) {
-			throw BaseException.from(StudyErrorCode.QUIZ_ID_MISMATCH);
-		}
-		log.info("퀴즈 ID 집합 동일성 검증 통과");
+		attempt.validateIssuedQuizIds(answers.keySet());
 
 		// (3) 보기 인덱스 범위 검증: 0 <= selectedIndex < optionsSize
 
@@ -173,12 +160,12 @@ public class SubmitQuizSubmissionService implements SubmitQuizSubmissionUseCase 
 		log.info("저장 후 업데이트된 퀴즈 시도 조회 완료: {}", updatedAttempt);
 
 		int attemptNo = updatedAttempt.getAttemptNo().getValue();
-		int remainingAttempts = 2 - attemptNo;
+		int remainingAttempts = updatedAttempt.getAttemptNo().remainingAttempts();
 		log.info("응답용 남은 시도 횟수 계산 완료: {}", remainingAttempts);
 
 		// 뉴스 데이터 가져오기
 		Long dailyContentId = sr.getDailyContentId().getValue();
-		List<NewsItemSummary> newsItems = dailyContentQueryPort.loadNewsItemSummary(
+		List<NewsItemSummary> newsItems = dailyContentNewsQueryPort.loadNewsItemSummary(
 			dailyContentId);
 		log.info("뉴스 아이템 요약 조회 완료: {}", newsItems);
 

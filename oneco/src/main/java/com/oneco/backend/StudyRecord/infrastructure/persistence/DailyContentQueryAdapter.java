@@ -1,21 +1,21 @@
 package com.oneco.backend.StudyRecord.infrastructure.persistence;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.oneco.backend.StudyRecord.application.dto.result.NewsItemSummary;
-import com.oneco.backend.StudyRecord.application.dto.result.SubmitQuizSubmissionResult;
 import com.oneco.backend.StudyRecord.application.port.dto.DailyContentSnapshot;
 import com.oneco.backend.StudyRecord.application.port.dto.DailyContentSummary;
 import com.oneco.backend.StudyRecord.application.port.dto.DailyContentWithQuizzesSnapshot;
 import com.oneco.backend.StudyRecord.application.port.dto.QuizSnapshot;
+import com.oneco.backend.StudyRecord.application.port.out.DailyContentHistoryQueryPort;
+import com.oneco.backend.StudyRecord.application.port.out.DailyContentNewsQueryPort;
 import com.oneco.backend.StudyRecord.application.port.out.DailyContentQueryPort;
+import com.oneco.backend.StudyRecord.application.port.out.DailyContentQuizQueryPort;
 import com.oneco.backend.StudyRecord.domain.exception.constant.StudyErrorCode;
 import com.oneco.backend.dailycontent.infrastructure.persistence.DailyContentJpaRepository;
 import com.oneco.backend.dailycontent.domain.dailycontent.DailyContent;
@@ -26,7 +26,8 @@ import lombok.RequiredArgsConstructor;
 
 @Component
 @RequiredArgsConstructor
-public class DailyContentQueryAdapter implements DailyContentQueryPort {
+public class DailyContentQueryAdapter implements DailyContentQueryPort, DailyContentQuizQueryPort,
+	DailyContentNewsQueryPort, DailyContentHistoryQueryPort {
 	private final DailyContentJpaRepository dailyContentRepository;
 
 	@Override

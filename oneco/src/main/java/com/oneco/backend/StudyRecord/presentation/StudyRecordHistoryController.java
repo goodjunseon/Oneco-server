@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.oneco.backend.StudyRecord.application.dto.command.HistoryViewMode;
 import com.oneco.backend.StudyRecord.application.dto.result.HistoryResult;
-import com.oneco.backend.StudyRecord.application.service.HistoryService;
+import com.oneco.backend.StudyRecord.application.port.in.StudyRecordHistoryUseCase;
 import com.oneco.backend.global.response.DataResponse;
 import com.oneco.backend.global.security.jwt.JwtPrincipal;
 import com.oneco.backend.member.domain.FamilyRole;
@@ -28,7 +28,7 @@ import lombok.RequiredArgsConstructor;
 @Tag(name = "StudyRecord", description = "학습 기록 관련 API")
 public class StudyRecordHistoryController {
 
-	private final HistoryService historyService;
+	private final StudyRecordHistoryUseCase studyRecordHistoryUseCase;
 
 	/**
 	 * [공부 기록 히스토리 조회]
@@ -129,7 +129,7 @@ public class StudyRecordHistoryController {
 		FamilyRole familyRole = FamilyRole.valueOf(role);
 
 		// 2) 서비스 호출 후 결과 반환
-		HistoryResult result = historyService.loadByRole(
+		HistoryResult result = studyRecordHistoryUseCase.loadByRole(
 			familyRole,
 			memberId,
 			childId,
