@@ -11,9 +11,6 @@ import com.oneco.backend.member.application.port.in.MemberUseCase;
 import com.oneco.backend.member.application.port.out.MemberPersistencePort;
 import com.oneco.backend.member.domain.exception.constant.MemberErrorCode;
 import com.oneco.backend.member.domain.Member;
-import com.oneco.backend.member.infrastructure.persistence.MemberJpaRepository;
-import com.oneco.backend.member.domain.MemberStatus;
-import com.oneco.backend.member.presentation.response.MemberInfoResponse;
 
 import lombok.RequiredArgsConstructor;
 
@@ -27,10 +24,6 @@ public class MemberService implements MemberUseCase {
 		Objects.requireNonNull(memberId, "memberId must not be null");
 		return memberPort.findById(memberId)
 			.orElseThrow(() -> BaseException.from(MemberErrorCode.MEMBER_NOT_FOUND));
-	}
-
-	public boolean canCompleteOnboarding(MemberStatus status) {
-		return status == MemberStatus.ONBOARDING;
 	}
 
 	@Override

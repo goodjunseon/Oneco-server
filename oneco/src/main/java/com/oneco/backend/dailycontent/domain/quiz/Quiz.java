@@ -1,12 +1,9 @@
 package com.oneco.backend.dailycontent.domain.quiz;
 
 import com.oneco.backend.dailycontent.domain.exception.constant.ContentErrorCode;
-import com.oneco.backend.dailycontent.infrastructure.converter.QuestionOrderConverter;
-import com.oneco.backend.dailycontent.infrastructure.converter.QuizOptionsConverter;
 import com.oneco.backend.global.exception.BaseException;
 
 import jakarta.persistence.Column;
-import jakarta.persistence.Convert;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -39,14 +36,12 @@ public class Quiz {
 	@Column(name = "question", nullable = false, length = 500)
 	private String question;
 
-	@Convert(converter = QuestionOrderConverter.class)
 	@Column(name = "question_order", nullable = false)
 	private QuestionOrder questionOrder;
 
 	@Embedded
 	private AnswerIndex answerIndex;
 
-	@Convert(converter = QuizOptionsConverter.class)
 	@Column(name = "options_json", nullable = false, columnDefinition = "TEXT")
 	private QuizOptions options;
 

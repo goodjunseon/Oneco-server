@@ -4,6 +4,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import org.junit.jupiter.api.Test;
 
+import com.oneco.backend.global.exception.JwtAuthenticationException;
+import com.oneco.backend.global.exception.constant.JwtErrorCode;
+
 class BearerTokenExtractorTest {
 
 	@Test
@@ -23,7 +26,10 @@ class BearerTokenExtractorTest {
 
 	@Test
 	void extractOrThrow_throwsWhenHeaderMissing() {
-		assertThrows(IllegalArgumentException.class, () -> BearerTokenExtractor.extractOrThrow("Basic abc"));
-		assertThrows(IllegalArgumentException.class, () -> BearerTokenExtractor.extractOrThrow(null));
+		for (String header : new String[] {"Basic abc", null}) {
+			JwtAuthenticationException error = assertThrows(JwtAuthenticationException.class,
+				() -> BearerTokenExtractor.extractOrThrow(header));
+			assertEquals(JwtErrorCode.TOKEN_NOT_FOUND, error.getErrorCode());
+		}
 	}
 }

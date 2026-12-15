@@ -6,6 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 
 import org.junit.jupiter.api.Test;
+import java.time.Duration;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -20,11 +21,13 @@ import io.jsonwebtoken.Jwts;
 
 class JwtTokenProviderTest {
 
+	private final JwtAuthenticationFactory authenticationFactory = new JwtAuthenticationFactory();
+
 	@Test
-	void createAccessToken_embedsPurposeAndNormalizedRole() {
+	void createAccessToken_embedsFamilyRoleAndNormalizesGrantedAuthority() {
 		Fixture fixture = createFixture();
 
-		String token = fixture.provider().createAccessToken(10L, "USER");
+		String token = fixture.provider().createAccessToken(10L, "PARENT");
 
 		// JWT를 바로 파싱하여 클레임을 검증
 		Claims claims = Jwts.parser()
@@ -35,7 +38,10 @@ class JwtTokenProviderTest {
 
 		assertEquals("10", claims.getSubject());
 		assertEquals(JwtPurpose.ACCESS.name(), claims.get("purpose"));
-		assertEquals("ROLE_USER", claims.get("role"));
+		assertEquals("PARENT", claims.get("role"));
+		var auth = authenticationFactory.fromClaims(claims);
+		assertEquals("PARENT", ((JwtPrincipal) auth.getPrincipal()).familyRole());
+		assertTrue(auth.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_PARENT")));
 	}
 
 	@Test
@@ -48,7 +54,7 @@ class JwtTokenProviderTest {
 			.parseSignedClaims(token)
 			.getPayload();
 
-		Authentication authentication = fixture.provider().getAuthentication(claims);
+		Authentication authentication = authenticationFactory.fromClaims(claims);
 
 		assertTrue(authentication instanceof UsernamePasswordAuthenticationToken);
 		JwtPrincipal principal = (JwtPrincipal) authentication.getPrincipal();
@@ -59,23 +65,36 @@ class JwtTokenProviderTest {
 
 	@Test
 	void getAuthentication_whenSubjectMissing_throwsInvalidToken() {
-		Fixture fixture = createFixture();
-		Claims claims = Jwts.claims();
-		claims.put("purpose", JwtPurpose.ACCESS.name());
+		Claims claims = Jwts.claims().add("purpose", JwtPurpose.ACCESS.name()).build();
 
-		BaseException ex = assertThrows(BaseException.class, () -> fixture.provider().getAuthentication(claims));
+		BaseException ex = assertThrows(BaseException.class, () -> authenticationFactory.fromClaims(claims));
 		assertEquals(JwtErrorCode.INVALID_TOKEN.getCode(), ex.getCode());
 	}
 
 	@Test
 	void getAuthentication_whenPurposeNotAccess_throwsPurposeMismatch() {
-		Fixture fixture = createFixture();
-		Claims claims = Jwts.claims();
-		claims.setSubject("1");
-		claims.put("purpose", JwtPurpose.REFRESH.name());
+		Claims claims = Jwts.claims().subject("1").add("purpose", JwtPurpose.REFRESH.name()).build();
 
-		BaseException ex = assertThrows(BaseException.class, () -> fixture.provider().getAuthentication(claims));
+		BaseException ex = assertThrows(BaseException.class, () -> authenticationFactory.fromClaims(claims));
 		assertEquals(JwtErrorCode.TOKEN_PURPOSE_MISMATCH.getCode(), ex.getCode());
+	}
+
+	@Test
+	void createOnboardingToken_preservesSubjectPurposeAndExpiry() {
+		Fixture fixture = createFixture();
+		String token = fixture.provider().createOnboardingToken("KAKAO:12345");
+
+		Claims claims = Jwts.parser()
+			.verifyWith(fixture.keyProvider().getKey(JwtPurpose.ONBOARDING))
+			.build()
+			.parseSignedClaims(token)
+			.getPayload();
+
+		assertEquals("KAKAO:12345", claims.getSubject());
+		assertEquals(JwtPurpose.ONBOARDING.name(), claims.get("purpose"));
+		assertEquals(Duration.ofMinutes(5),
+			Duration.between(claims.getIssuedAt().toInstant(), claims.getExpiration().toInstant()));
+		assertNull(claims.get("role"));
 	}
 
 	private Fixture createFixture() {
@@ -96,9 +115,9 @@ class JwtTokenProviderTest {
 		keyProvider.init(); // @PostConstruct 대체 호출
 
 		JwtTokenProvider provider = new JwtTokenProvider(properties, keyProvider);
-		return new Fixture(properties, keyProvider, provider);
+		return new Fixture(keyProvider, provider);
 	}
 
-	private record Fixture(JwtProperties properties, JwtKeyProvider keyProvider, JwtTokenProvider provider) {
+	private record Fixture(JwtKeyProvider keyProvider, JwtTokenProvider provider) {
 	}
 }

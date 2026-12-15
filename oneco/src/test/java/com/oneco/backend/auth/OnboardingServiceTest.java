@@ -13,16 +13,13 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.oneco.backend.auth.application.OnboardingService;
-import com.oneco.backend.auth.application.SocialSubject;
 import com.oneco.backend.auth.application.dto.OnboardingRequest;
 import com.oneco.backend.auth.application.dto.TokensResponse;
+import com.oneco.backend.auth.application.port.out.SocialAccountLookupPort;
 import com.oneco.backend.auth.domain.oauth.SocialAccount;
-import com.oneco.backend.auth.domain.oauth.SocialAccountRepository;
 import com.oneco.backend.auth.domain.oauth.SocialProvider;
 import com.oneco.backend.global.exception.BaseException;
-import com.oneco.backend.member.application.service.MemberService;
 import com.oneco.backend.member.domain.exception.constant.MemberErrorCode;
-import com.oneco.backend.global.security.jwt.JwtClaimExtractor;
 import com.oneco.backend.global.security.jwt.JwtTokenProvider;
 import com.oneco.backend.member.domain.FamilyRole;
 import com.oneco.backend.member.domain.Member;
@@ -38,32 +35,25 @@ class OnboardingServiceTest {
 	@Mock
 	private JwtTokenProvider jwtTokenProvider;
 	@Mock
-	private MemberService memberService;
-	@Mock
-	private JwtClaimExtractor jwtClaimExtractor;
-	@Mock
-	private SocialAccountRepository socialAccountRepository;
+	private SocialAccountLookupPort socialAccountLookup;
 
 	@InjectMocks
 	private OnboardingService onboardingService;
 
 	@Test
-	void complete_whenOnboardingMember_updatesProfileAndIssuesTokens() throws Exception {
+	void complete_whenOnboardingMember_setsFamilyRoleAndIssuesTokens() throws Exception {
 		// given: 온보딩 토큰에서 추출한 소셜 주체 정보
-		Claims claims = Jwts.claims();
-		SocialSubject subject = new SocialSubject(SocialProvider.KAKAO, "kakao-123");
-		when(jwtClaimExtractor.getSocialSubject(claims)).thenReturn(subject);
+		Claims claims = Jwts.claims().subject("KAKAO:kakao-123").build();
 
 		// given: 온보딩 상태의 회원과 연결된 소셜 계정
 		Member member = Member.createForOnboarding("profile", "nick", SystemRole.USER);
 		setId(member, 7L);
 		SocialAccount socialAccount = SocialAccount.create(member, SocialProvider.KAKAO, "kakao-123");
-		when(socialAccountRepository.findByProviderAndSocialAccountId(SocialProvider.KAKAO, "kakao-123"))
+		when(socialAccountLookup.findByProviderAndSocialAccountId(SocialProvider.KAKAO, "kakao-123"))
 			.thenReturn(Optional.of(socialAccount));
 
 		// given: 온보딩 완료 가능 여부와 토큰 생성 결과
-		when(memberService.canCompleteOnboarding(MemberStatus.ONBOARDING)).thenReturn(true);
-		when(jwtTokenProvider.createAccessToken(7L, "ROLE_USER")).thenReturn("new-access");
+		when(jwtTokenProvider.createAccessToken(7L, "PARENT")).thenReturn("new-access");
 		when(jwtTokenProvider.createRefreshToken(7L)).thenReturn("new-refresh");
 
 		OnboardingRequest request = new OnboardingRequest(FamilyRole.PARENT);
@@ -79,24 +69,50 @@ class OnboardingServiceTest {
 	}
 
 	@Test
-	void complete_whenOnboardingNotAllowed_throwsConflict() throws Exception {
-		Claims claims = Jwts.claims();
-		SocialSubject subject = new SocialSubject(SocialProvider.KAKAO, "blocked");
-		when(jwtClaimExtractor.getSocialSubject(claims)).thenReturn(subject);
+	void complete_whenAlreadyActive_rejectsBeforeCheckingFamilyRole() throws Exception {
+		Claims claims = Jwts.claims().subject("KAKAO:blocked").build();
 
 		Member member = Member.createForOnboarding("p", "n", SystemRole.USER);
-		member.changeStatus(MemberStatus.ACTIVE); // 이미 온보딩 완료된 상태
+		member.completeOnboarding(FamilyRole.PARENT);
 		setId(member, 3L);
 		SocialAccount socialAccount = SocialAccount.create(member, SocialProvider.KAKAO, "blocked");
-		when(socialAccountRepository.findByProviderAndSocialAccountId(SocialProvider.KAKAO, "blocked"))
+		when(socialAccountLookup.findByProviderAndSocialAccountId(SocialProvider.KAKAO, "blocked"))
 			.thenReturn(Optional.of(socialAccount));
 
-		when(memberService.canCompleteOnboarding(MemberStatus.ACTIVE)).thenReturn(false);
 
 		// then: 허용되지 않는 상태에서는 예외로 흐름이 차단된다.
 		BaseException ex = assertThrows(BaseException.class,
-			() -> onboardingService.complete(claims, new OnboardingRequest(FamilyRole.CHILD)));
+			() -> onboardingService.complete(claims, new OnboardingRequest(null)));
 		assertEquals(MemberErrorCode.ONBOARDING_NOT_ALLOWED.getCode(), ex.getCode());
+		assertEquals(FamilyRole.PARENT, member.getFamilyRole());
+		verifyNoInteractions(jwtTokenProvider);
+	}
+
+	@Test
+	void complete_whenFamilyRoleIsMissing_keepsMemberInOnboarding() {
+		Claims claims = Jwts.claims().subject("KAKAO:pending").build();
+		Member member = Member.createForOnboarding("profile", "nick", SystemRole.USER);
+		when(socialAccountLookup.findByProviderAndSocialAccountId(SocialProvider.KAKAO, "pending"))
+			.thenReturn(Optional.of(SocialAccount.create(member, SocialProvider.KAKAO, "pending")));
+
+		BaseException ex = assertThrows(BaseException.class,
+			() -> onboardingService.complete(claims, new OnboardingRequest(null)));
+
+		assertEquals(MemberErrorCode.INVALID_ONBOARDING_DATA.getCode(), ex.getCode());
+		assertEquals(MemberStatus.ONBOARDING, member.getStatus());
+		assertNull(member.getFamilyRole());
+		verifyNoInteractions(jwtTokenProvider);
+	}
+
+	@Test
+	void complete_whenAccountIsMissing_rejectsBeforeCheckingFamilyRole() {
+		Claims claims = Jwts.claims().subject("KAKAO:missing").build();
+
+		BaseException ex = assertThrows(BaseException.class,
+			() -> onboardingService.complete(claims, new OnboardingRequest(null)));
+
+		assertEquals(MemberErrorCode.SOCIAL_ACCOUNT_NOT_FOUND.getCode(), ex.getCode());
+		verifyNoInteractions(jwtTokenProvider);
 	}
 
 	private void setId(Member member, long id) throws Exception {

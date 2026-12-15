@@ -5,10 +5,15 @@ package com.oneco.backend.mission.domain.judge.dto;
 public record MissionProgressSnapshot(
 	int totalKeywords,           // 카테고리별 키워드 개수
 	int learnedKeywords,         // 학습 완료한 키워드 수
-	int requiredQuizCount,       // 3 * N
 	int solvedQuizCount,         // 실제로 푼 퀴즈 수(카테고리 내)
 	int correctQuizCount         // 그 중 정답 수
 ) {
+	private static final int QUIZZES_PER_KEYWORD = 3;
+
+	public int requiredQuizCount() {
+		return QUIZZES_PER_KEYWORD * totalKeywords;
+	}
+
 	public double accuracy() {
 		// 정답률 계산
 		if (solvedQuizCount == 0) {

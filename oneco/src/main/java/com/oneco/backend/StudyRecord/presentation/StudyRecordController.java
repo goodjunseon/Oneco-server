@@ -189,7 +189,8 @@ public class StudyRecordController {
 		)
 		@RequestBody @Valid UpdateBookmarkCommand request
 	) {
-		studyRecordBookmarkUseCase.updateBookmark(request.withPath(studyRecordId), jwtPrincipal);
+		studyRecordBookmarkUseCase.updateBookmark(
+			request.withPath(studyRecordId), jwtPrincipal.memberId(), FamilyRole.parseRole(jwtPrincipal.familyRole()));
 		return ResponseEntity.ok(DataResponse.ok());
 	}
 }

@@ -12,14 +12,13 @@ import com.oneco.backend.StudyRecord.application.dto.result.StartQuizAttemptResu
 import com.oneco.backend.StudyRecord.application.port.dto.DailyContentWithQuizzesSnapshot;
 import com.oneco.backend.StudyRecord.application.port.dto.QuizSnapshot;
 import com.oneco.backend.StudyRecord.application.port.in.StartQuizAttemptUseCase;
-import com.oneco.backend.StudyRecord.application.port.out.DailyContentQueryPort;
+import com.oneco.backend.StudyRecord.application.port.out.DailyContentQuizQueryPort;
 import com.oneco.backend.StudyRecord.application.port.out.QuizQueryPort;
 import com.oneco.backend.StudyRecord.application.port.out.StudyRecordPersistencePort;
 import com.oneco.backend.StudyRecord.domain.exception.constant.StudyErrorCode;
 import com.oneco.backend.StudyRecord.domain.quizAttempt.QuizAttempt;
 import com.oneco.backend.StudyRecord.domain.studyRecord.QuizProgressStatus;
 import com.oneco.backend.StudyRecord.domain.studyRecord.StudyRecord;
-import com.oneco.backend.StudyRecord.infrastructure.persistence.StudyRecordPersistenceAdapter;
 import com.oneco.backend.global.exception.BaseException;
 
 import lombok.RequiredArgsConstructor;
@@ -30,8 +29,7 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class StartQuizAttemptService implements StartQuizAttemptUseCase {
 
-	private final StudyRecordPersistenceAdapter studyRecordPersistenceAdapter;
-	private final DailyContentQueryPort dailyContentQueryPort;
+	private final DailyContentQuizQueryPort dailyContentQuizQueryPort;
 	private final QuizQueryPort quizQueryPort;
 	private final StudyRecordPersistencePort studyRecordPersistencePort;
 
@@ -51,7 +49,7 @@ public class StartQuizAttemptService implements StartQuizAttemptUseCase {
 		// - 재시도 흐름에서는 1회차 attempt의 quizIds가 필요하므로 attempts까지 같이 로드한다.
 		// - StudyRecord 없으면 "존재하지 않는 학습기록" 예외.
 		// - 첫 시도인 경우 Attempts 컬렉션은 비어있다. 비어있어도 뒤에서 객체 생성
-		StudyRecord sr = studyRecordPersistenceAdapter.findByIdWithAttempts(studyRecordId)
+		StudyRecord sr = studyRecordPersistencePort.findByIdWithAttempts(studyRecordId)
 			.orElseThrow(() -> BaseException.from(StudyErrorCode.STUDY_RECORD_NOT_FOUND));
 		log.info("학습기록 조회 완료: {}", sr);
 
@@ -89,7 +87,7 @@ public class StartQuizAttemptService implements StartQuizAttemptUseCase {
 			// - DailyContent에서 해당 day의 퀴즈들을 가져와 quizIds를 만듬
 			// - 처음 시도이므로 여기서 quizIds 구성
 			DailyContentWithQuizzesSnapshot loaded =
-				dailyContentQueryPort.loadDailyContentWithQuizzes(sr.getDailyContentId().getValue());
+				dailyContentQuizQueryPort.loadDailyContentWithQuizzes(sr.getDailyContentId().getValue());
 			log.info("DailyContentWithQuizzesSnapshot 조회 완료: {}", loaded);
 
 			// (1) attempt에 넣을 퀴즈 ID 목록 생성
@@ -118,16 +116,7 @@ public class StartQuizAttemptService implements StartQuizAttemptUseCase {
 			// - 재시도는 동일한 문제 세트로 다시 풀게 하는 정책이므로,
 			//   DailyContent에서 다시 로드해서 quizIds를 재생성하면 안 됨.
 			//   (콘텐츠가 수정되었거나 정렬이 바뀌면, 재시도 문제 세트가 달라질 수 있음)
-			if (sr.getAttempts().isEmpty()) {
-				throw BaseException.from(
-					StudyErrorCode.INVALID_STUDY_STATUS,
-					"재시도 가능한데 1회차 attempt가 없습니다."
-				);
-			}
-
-			// (1) 1회차 attempt에서 quizIds 재사용
-			// - attempts.get(0)은 1회차 시도를 의미
-			quizIds = sr.getAttempts().get(0).getQuizIds();
+			quizIds = sr.retryQuizIds();
 			log.info("재시도용 quizIds 재사용 완료: {}", quizIds);
 
 			// (2) quizIds로 Quiz 상세 재조회 후 화면 구성
@@ -171,7 +160,7 @@ public class StartQuizAttemptService implements StartQuizAttemptUseCase {
 		// =========================
 		// 1회차 시작 시 remainingAttempts=1, 2회차 시작 시 remainingAttempts=0
 		int attemptNo = attempt.getAttemptNo().getValue();
-		int remainingAttempts = 2 - attemptNo;
+		int remainingAttempts = attempt.getAttemptNo().remainingAttempts();
 		log.info("응답용 남은 시도 횟수 계산 완료: {}", remainingAttempts);
 
 		QuizAttempt savedAttempt = saved.getAttempts().stream()

@@ -28,10 +28,7 @@ public class MissionJudgementService {
 	}
 
 	public MissionFailureJudgement judgeFailure(MissionProgressSnapshot snapshot) {
-		// 총 문항 수
-		int totalQuestions = Math.toIntExact(snapshot.requiredQuizCount());
-		// 사용자의 오답 수
-		int userWrongAnswers = Math.toIntExact(snapshot.solvedQuizCount() - snapshot.correctQuizCount());
-		return missionFailurePolicy.isMissionFailed(totalQuestions, userWrongAnswers);
+		int userWrongAnswers = snapshot.solvedQuizCount() - snapshot.correctQuizCount();
+		return missionFailurePolicy.isMissionFailed(snapshot.requiredQuizCount(), userWrongAnswers);
 	}
 }

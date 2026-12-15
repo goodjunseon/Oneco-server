@@ -8,9 +8,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.oneco.backend.auth.application.OnboardingService;
 import com.oneco.backend.auth.application.dto.OnboardingRequest;
 import com.oneco.backend.auth.application.dto.TokensResponse;
+import com.oneco.backend.auth.application.port.in.OnboardingUseCase;
 import com.oneco.backend.global.response.DataResponse;
 
 import io.jsonwebtoken.Claims;
@@ -25,7 +25,7 @@ import lombok.RequiredArgsConstructor;
 @RequestMapping("/api/onboarding")
 @Tag(name = "Onboarding", description = "온보딩 관련 API")
 public class OnboardingController {
-	private final OnboardingService onboardingService;
+	private final OnboardingUseCase onboarding;
 
 	/**
 	 * 온보딩 완료 엔드포인트.
@@ -45,7 +45,7 @@ public class OnboardingController {
 		@RequestAttribute(ATTR_ONBOARDING_CLAIMS) Claims claims,
 		@RequestBody OnboardingRequest request
 	) {
-		TokensResponse response = onboardingService.complete(claims, request);
+		TokensResponse response = onboarding.complete(claims, request);
 		return DataResponse.from(response);
 	}
 }

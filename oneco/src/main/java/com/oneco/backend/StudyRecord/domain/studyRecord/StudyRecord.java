@@ -156,10 +156,8 @@ public class StudyRecord extends BaseTimeEntity {
 
 		// 2차 시작 조건: 1차가 SUBMITTED + FAIL 이어야 함
 		if (attempts.size() == 1) {
+			quizIds = retryQuizIds();
 			QuizAttempt first = attempts.get(0);
-			if (quizProgressStatus != QuizProgressStatus.RETRY_AVAILABLE) {
-				throw BaseException.from(StudyErrorCode.INVALID_STUDY_STATUS);
-			}
 			// 방어적으로 확인
 			if (first.getAttemptResult() != AttemptResult.FAIL) {
 				throw BaseException.from(StudyErrorCode.INVALID_STUDY_STATUS);
@@ -206,6 +204,16 @@ public class StudyRecord extends BaseTimeEntity {
 			quizProgressStatus = QuizProgressStatus.FAILED;
 			newsUnlocked = true;
 		}
+	}
+
+	public List<Long> retryQuizIds() {
+		if (quizProgressStatus != QuizProgressStatus.RETRY_AVAILABLE) {
+			throw BaseException.from(StudyErrorCode.INVALID_STUDY_STATUS);
+		}
+		if (attempts.isEmpty()) {
+			throw BaseException.from(StudyErrorCode.INVALID_STUDY_STATUS, "재시도 가능한데 1회차 attempt가 없습니다.");
+		}
+		return attempts.get(0).getQuizIds();
 	}
 
 	public void updateBookmarked(boolean bookmarked) {

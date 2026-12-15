@@ -10,15 +10,18 @@ import com.oneco.backend.category.domain.category.CategoryId;
 import com.oneco.backend.family.domain.relation.FamilyRelationId;
 import com.oneco.backend.global.exception.BaseException;
 import com.oneco.backend.mission.application.port.out.MissionPersistencePort;
+import com.oneco.backend.mission.application.port.out.MissionReadPort;
+import com.oneco.backend.mission.application.port.out.MissionBatchPort;
 import com.oneco.backend.mission.domain.exception.MissionErrorCode;
 import com.oneco.backend.mission.domain.mission.Mission;
+import com.oneco.backend.mission.domain.mission.MissionPhase;
 import com.oneco.backend.mission.domain.mission.MissionStatus;
 
 import lombok.RequiredArgsConstructor;
 
 @Component
 @RequiredArgsConstructor
-public class MissionPersistenceAdapter implements MissionPersistencePort {
+public class MissionPersistenceAdapter implements MissionPersistencePort, MissionReadPort, MissionBatchPort {
 
 	private final MissionJpaRepository repository;
 
@@ -44,29 +47,11 @@ public class MissionPersistenceAdapter implements MissionPersistencePort {
 		return repository.findAllOverdueMissions(MissionStatus.IN_PROGRESS, today);
 	}
 
-	// 상태는 IN_PROGRESS, APPROVAL_ACCEPTED, APPROVAL_REQUEST일 때 조회
 	@Override
-	public List<Mission> findByFamilyRelationAndInProgressStatus(FamilyRelationId relationId, Long lastId, int size) {
-		return repository.findByFamilyRelationAndInProgressStatus(
+	public List<Mission> findByFamilyRelationAndPhase(FamilyRelationId relationId, MissionPhase phase, Long lastId, int size) {
+		return repository.findByFamilyRelationAndStatuses(
 			relationId.getValue(),
-			MissionStatus.IN_PROGRESS,
-			MissionStatus.APPROVAL_ACCEPTED,
-			MissionStatus.APPROVAL_REQUEST,
-			lastId,
-			PageRequest.of(0, size)
-		);
-	}
-
-	// 상태는 APPROVAL_REJECTED, COMPLETED, FAILED, REWARD_REQUESTED, REWARD_COMPLETED 일 때 조회
-	@Override
-	public List<Mission> findByFamilyRelationAndFinishedStatus(FamilyRelationId relationId, Long lastId, int size) {
-		return repository.findByFamilyRelationAndFinishedStatus(
-			relationId.getValue(),
-			MissionStatus.APPROVAL_REJECTED,
-			MissionStatus.COMPLETED,
-			MissionStatus.FAILED,
-			MissionStatus.REWARD_REQUESTED,
-			MissionStatus.REWARD_COMPLETED,
+			phase.statuses(),
 			lastId,
 			PageRequest.of(0, size)
 		);
@@ -84,12 +69,12 @@ public class MissionPersistenceAdapter implements MissionPersistencePort {
 	}
 
 	@Override
-	public long countMissionsByFamilyRelationAndStatuses(FamilyRelationId relationId, List<MissionStatus> statuses) {
-		return repository.countByFamilyRelationIdValueAndStatusIn(relationId.getValue(), statuses);
+	public long countMissionsByFamilyRelationAndPhase(FamilyRelationId relationId, MissionPhase phase) {
+		return repository.countByFamilyRelationIdValueAndStatusIn(relationId.getValue(), phase.statuses());
 	}
 
 	@Override
-	public boolean existsByFamilyRelationAndInProgressStatus(FamilyRelationId relationId, List<MissionStatus> statuses) {
-		return repository.existsByFamilyRelationIdValueAndStatusIn(relationId.getValue(), statuses);
+	public boolean existsByFamilyRelationAndPhase(FamilyRelationId relationId, MissionPhase phase) {
+		return repository.existsByFamilyRelationIdValueAndStatusIn(relationId.getValue(), phase.statuses());
 	}
 }

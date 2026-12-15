@@ -17,7 +17,7 @@ import com.oneco.backend.StudyRecord.application.port.out.HomeDashboardCategoryR
 import com.oneco.backend.StudyRecord.application.port.out.HomeDashboardDailyContentReadPort;
 import com.oneco.backend.StudyRecord.application.port.out.HomeDashboardMissionReadPort;
 import com.oneco.backend.StudyRecord.domain.studyRecord.StudyRecord;
-import com.oneco.backend.StudyRecord.infrastructure.persistence.StudyRecordJpaRepository;
+import com.oneco.backend.StudyRecord.application.port.out.HomeDashboardStudyRecordReadPort;
 import com.oneco.backend.category.domain.exception.constant.CategoryErrorCode;
 import com.oneco.backend.dailycontent.domain.dailycontent.DailyContentId;
 import com.oneco.backend.global.exception.BaseException;
@@ -35,7 +35,7 @@ public class GetHomeDashboardService implements GetHomeDashboardUseCase {
 	private final HomeDashboardMissionReadPort homeDashboardMissionReadPort;
 	private final HomeDashboardCategoryReadPort homeDashboardCategoryReadPort;
 	private final HomeDashboardDailyContentReadPort homeDashboardDailyContentReadPort;
-	private final StudyRecordJpaRepository repository;
+	private final HomeDashboardStudyRecordReadPort studyRecordReadPort;
 
 	// ==========================
 	// 서비스 흐름 (HomeDashboard)
@@ -159,7 +159,7 @@ public class GetHomeDashboardService implements GetHomeDashboardUseCase {
 		);
 
 		// 5. 캘린더 상태 계산을 위해 StudyRecord 목록 조회
-		List<StudyRecord> records = repository.findByMemberIdAndMissionIdAndCategoryId(
+		List<StudyRecord> records = studyRecordReadPort.findByMemberIdAndMissionIdAndCategoryId(
 			mission.childId(),
 			mission.missionId(),
 			mission.categoryId()

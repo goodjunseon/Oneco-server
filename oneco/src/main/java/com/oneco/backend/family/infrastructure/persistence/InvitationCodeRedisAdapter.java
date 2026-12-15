@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 
 import com.oneco.backend.family.application.port.out.InvitationCodeStorePort;
 import com.oneco.backend.family.domain.invitation.dto.FamilyInvitationRedisInfo;
+import com.oneco.backend.member.domain.MemberId;
 
 import lombok.RequiredArgsConstructor;
 
@@ -21,23 +22,23 @@ public class InvitationCodeRedisAdapter implements InvitationCodeStorePort {
 	private final RedisTemplate<String, Object> redisTemplate;
 
 	@Override
-	public void save(String code, FamilyInvitationRedisInfo info, Duration ttl) {
+	public void save(String code, MemberId inviterId, Duration ttl) {
 		String codeKey = CODE_KEY_PREFIX + code;
-		String inviterKey = INVITER_KEY_PREFIX + info.getInviterId();
-		redisTemplate.opsForValue().set(codeKey, info, ttl); // 초대 코드 정보 저장 [ 코드 : info 매핑 ]
-		redisTemplate.opsForValue().set(inviterKey, code, ttl); // inviterId로 초대 코드 매핑 저장 [ inviterId : 코드 매핑 ]
+		String inviterKey = INVITER_KEY_PREFIX + inviterId.getValue();
+		redisTemplate.opsForValue().set(codeKey, new FamilyInvitationRedisInfo(inviterId.getValue()), ttl);
+		redisTemplate.opsForValue().set(inviterKey, code, ttl);
 	}
 
 	@Override
-	public Optional<FamilyInvitationRedisInfo> find(String code) {
+	public Optional<MemberId> findInviterId(String code) {
 		String key = CODE_KEY_PREFIX + code;
 		FamilyInvitationRedisInfo info = (FamilyInvitationRedisInfo)redisTemplate.opsForValue().get(key);
-		return Optional.ofNullable(info);
+		return Optional.ofNullable(info).map(value -> MemberId.of(value.inviterId()));
 	}
 
 	@Override
-	public Optional<String> findCodeByInviterId(Long inviterId) {
-		String key = INVITER_KEY_PREFIX + inviterId;
+	public Optional<String> findCodeByInviterId(MemberId inviterId) {
+		String key = INVITER_KEY_PREFIX + inviterId.getValue();
 		String code = (String)redisTemplate.opsForValue().get(key);
 		return Optional.ofNullable(code);
 	}

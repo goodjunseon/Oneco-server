@@ -80,36 +80,13 @@ public interface MissionJpaRepository extends JpaRepository<Mission, Long> {
 
 	@Query("SELECT m FROM Mission m " +
 		"WHERE m.familyRelationId.value = :value " +
-		"AND (m.status = :missionStatus " +
-		"OR m.status = :missionStatus1 " +
-		"OR m.status = :missionStatus2) " +
+		"AND m.status IN :statuses " +
 		"AND m.id < :lastId " +
 		"ORDER BY m.id DESC")
-	List<Mission> findByFamilyRelationAndInProgressStatus(
-		Long value,
-		MissionStatus missionStatus,
-		MissionStatus missionStatus1,
-		MissionStatus missionStatus2,
-		Long lastId,
-		Pageable pageable);
-
-	@Query("SELECT m FROM Mission m " +
-		"WHERE m.familyRelationId.value = :value " +
-		"AND (m.status = :missionStatus " +
-		"OR m.status = :missionStatus1 " +
-		"OR m.status = :missionStatus2 " +
-		"OR m.status = :missionStatus3 " +
-		"OR m.status = :missionStatus4) " +
-		"AND m.id < :lastId " +
-		"ORDER BY m.id DESC")
-	List<Mission> findByFamilyRelationAndFinishedStatus(
-		Long value,
-		MissionStatus missionStatus,
-		MissionStatus missionStatus1,
-		MissionStatus missionStatus2,
-		MissionStatus missionStatus3,
-		MissionStatus missionStatus4,
-		Long lastId,
+	List<Mission> findByFamilyRelationAndStatuses(
+		@Param("value") Long value,
+		@Param("statuses") List<MissionStatus> statuses,
+		@Param("lastId") Long lastId,
 		Pageable pageable);
 
 	// 오늘이 미션 시작일인 모든 미션을 조회한다.

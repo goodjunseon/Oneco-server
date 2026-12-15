@@ -6,64 +6,40 @@ import org.springframework.stereotype.Service;
 
 import com.oneco.backend.auth.application.dto.OnboardingRequest;
 import com.oneco.backend.auth.application.dto.TokensResponse;
+import com.oneco.backend.auth.application.port.in.OnboardingUseCase;
+import com.oneco.backend.auth.application.port.out.SocialAccountLookupPort;
 import com.oneco.backend.auth.domain.oauth.SocialAccount;
-import com.oneco.backend.auth.domain.oauth.SocialAccountRepository;
 import com.oneco.backend.global.exception.BaseException;
-import com.oneco.backend.member.application.service.MemberService;
-import com.oneco.backend.member.domain.exception.constant.MemberErrorCode;
-import com.oneco.backend.global.security.jwt.JwtClaimExtractor;
 import com.oneco.backend.global.security.jwt.JwtTokenProvider;
 import com.oneco.backend.member.domain.Member;
+import com.oneco.backend.member.domain.exception.constant.MemberErrorCode;
 
 import io.jsonwebtoken.Claims;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 
-@Slf4j
-@RequiredArgsConstructor
 @Service
-public class OnboardingService {
-	private final JwtTokenProvider jwtTokenProvider;
-	private final MemberService memberService;
-	private final JwtClaimExtractor jwtClaimExtractor;
-	private final SocialAccountRepository socialAccountRepository;
-	// todo: Redis 붙이기
+@RequiredArgsConstructor
+public class OnboardingService implements OnboardingUseCase {
 
+	private final JwtTokenProvider jwtTokenProvider;
+	private final SocialAccountLookupPort socialAccountLookup;
+
+	@Override
 	@Transactional
 	public TokensResponse complete(Claims claims, OnboardingRequest request) {
 		Objects.requireNonNull(claims, "claims must not be null");
 		Objects.requireNonNull(request, "request must not be null");
-		log.info("OnboardingService.complete called with claims: {}, request: {}", claims, request);
 
-		SocialSubject socialSubject = jwtClaimExtractor.getSocialSubject(claims);
-		log.info("Extracted socialSubject: {}", socialSubject);
+		SocialSubject subject = SocialSubject.parse(claims.getSubject());
+		Member member = socialAccountLookup.findByProviderAndSocialAccountId(subject.provider(), subject.socialAccountId())
+			.map(SocialAccount::getMember)
+			.orElseThrow(() -> BaseException.from(MemberErrorCode.SOCIAL_ACCOUNT_NOT_FOUND));
 
-		SocialAccount socialAccount = socialAccountRepository.findByProviderAndSocialAccountId(
-			socialSubject.provider(),
-			socialSubject.socialAccountId()
-		).orElseThrow(() -> BaseException.from(MemberErrorCode.SOCIAL_ACCOUNT_NOT_FOUND));
-
-		Member member = socialAccount.getMember();
-		Long memberId = member.getId();
-
-		// 온보딩 완료 가능 상태인지 점검
-		if (!memberService.canCompleteOnboarding(member.getStatus())) {
-			throw BaseException.from(MemberErrorCode.ONBOARDING_NOT_ALLOWED);
-		}
-
-		/**
-		 * 여기서 실제 추가정보를 반영
-		 */
-		if (request.familyRole() == null) {
-			throw BaseException.from(MemberErrorCode.INVALID_ONBOARDING_DATA);
-		}
 		member.completeOnboarding(request.familyRole());
-
-		String access = jwtTokenProvider.createAccessToken(memberId, request.familyRole().name());
-		// redis 관리 정책 세우기
+		Long memberId = member.getId();
+		String access = jwtTokenProvider.createAccessToken(memberId, member.getFamilyRole().name());
 		String refresh = jwtTokenProvider.createRefreshToken(memberId);
-
 		return new TokensResponse(access, refresh);
 	}
 }

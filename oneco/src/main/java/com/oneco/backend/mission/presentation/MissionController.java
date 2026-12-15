@@ -16,9 +16,10 @@ import com.oneco.backend.global.security.jwt.JwtPrincipal;
 import com.oneco.backend.member.domain.MemberId;
 import com.oneco.backend.mission.application.dto.ApproveMissionCommand;
 import com.oneco.backend.mission.application.dto.MissionResult;
+import com.oneco.backend.mission.application.dto.MissionPageResult;
 import com.oneco.backend.mission.application.port.in.ApproveMissionUseCase;
 import com.oneco.backend.mission.application.port.in.CreateMissionUseCase;
-import com.oneco.backend.mission.application.service.MissionReadService;
+import com.oneco.backend.mission.application.port.in.MissionReadUseCase;
 import com.oneco.backend.mission.presentation.request.ApproveMissionRequest;
 import com.oneco.backend.mission.presentation.request.CreateMissionRequest;
 import com.oneco.backend.mission.presentation.request.MissionCursorRequest;
@@ -43,7 +44,7 @@ public class MissionController {
 
 	private final CreateMissionUseCase createMissionUseCase;
 	private final ApproveMissionUseCase approveMissionUseCase;
-	private final MissionReadService missionReadService;
+	private final MissionReadUseCase missionReadUseCase;
 
 	@PostMapping
 	@Operation(
@@ -113,8 +114,8 @@ public class MissionController {
 		@Parameter(description = "커서 기반 페이징 요청 파라미터") @Valid @ModelAttribute MissionCursorRequest request
 	) {
 		MemberId memberId = MemberId.of(principal.memberId());
-		CursorResponse<MissionResponse> response = missionReadService.getInProgressMissions(memberId, request.lastId(),
-			request.size());
+		CursorResponse<MissionResponse> response = toResponse(missionReadUseCase.getInProgressMissions(memberId,
+			request.lastId(), request.size()));
 		return ResponseEntity.ok(DataResponse.from(response));
 	}
 
@@ -137,8 +138,8 @@ public class MissionController {
 		@Parameter(description = "커서 기반 페이징 요청 파라미터") @Valid @ModelAttribute MissionCursorRequest request
 	) {
 		MemberId memberId = MemberId.of(principal.memberId());
-		CursorResponse<MissionResponse> response = missionReadService.getFinishedMissions(memberId, request.lastId(),
-			request.size());
+		CursorResponse<MissionResponse> response = toResponse(missionReadUseCase.getFinishedMissions(memberId,
+			request.lastId(), request.size()));
 		return ResponseEntity.ok(DataResponse.from(response));
 	}
 
@@ -156,7 +157,9 @@ public class MissionController {
 		@Parameter(hidden = true) @AuthenticationPrincipal JwtPrincipal principal
 	) {
 		MemberId memberId = MemberId.of(principal.memberId());
-		MissionCountResponse response = missionReadService.countMyMissions(memberId);
+		var result = missionReadUseCase.countMyMissions(memberId);
+		MissionCountResponse response = MissionCountResponse.of(result.totalMissionCount(), result.inProgressMissionCount(),
+			result.finishedMissionCount());
 		return ResponseEntity.ok(DataResponse.from(response));
 	}
 
@@ -174,7 +177,7 @@ public class MissionController {
 		@AuthenticationPrincipal JwtPrincipal principal
 	) {
 		MemberId memberId = MemberId.of(principal.memberId());
-		MissionExistsResponse response = missionReadService.existsInProgressMission(memberId);
+		MissionExistsResponse response = new MissionExistsResponse(missionReadUseCase.existsInProgressMission(memberId));
 		return ResponseEntity.ok(DataResponse.from(response));
 	}
 
@@ -195,7 +198,17 @@ public class MissionController {
 		@AuthenticationPrincipal JwtPrincipal principal
 	) {
 		MemberId memberId = MemberId.of(principal.memberId());
-		MissionDetailResponse response = missionReadService.getMissionDetailById(memberId, missionId);
+		var result = missionReadUseCase.getMissionDetailById(memberId, missionId);
+		MissionDetailResponse response = MissionDetailResponse.of(result.missionId(), result.categoryTitle(),
+			result.rewardTitle(), result.rewardMessage(), result.startDate(), result.endDate(), result.missionStatus(),
+			result.memberId(), result.recipientId(), result.requesterId(), result.recipientNickname(),
+			result.requesterNickname());
 		return ResponseEntity.ok(DataResponse.from(response));
+	}
+
+	private CursorResponse<MissionResponse> toResponse(MissionPageResult result) {
+		return CursorResponse.of(result.content().stream()
+			.map(item -> new MissionResponse(item.missionId(), item.categoryTitle(), item.rewardTitle(), item.missionStatus()))
+			.toList(), result.nextCursor(), result.hasNext());
 	}
 }

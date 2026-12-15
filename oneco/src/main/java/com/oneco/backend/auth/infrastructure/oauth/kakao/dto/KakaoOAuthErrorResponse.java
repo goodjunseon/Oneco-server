@@ -1,6 +1,7 @@
 package com.oneco.backend.auth.infrastructure.oauth.kakao.dto;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonAlias;
 
 
 
@@ -24,5 +25,5 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
  * }
  */
 @JsonIgnoreProperties(ignoreUnknown = false)
-public record KakaoOAuthErrorResponse(String error, String errorDescription) {
+public record KakaoOAuthErrorResponse(String error, @JsonAlias("error_description") String errorDescription) {
 }

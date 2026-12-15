@@ -13,7 +13,6 @@ import com.oneco.backend.dailycontent.domain.quiz.AnswerIndex;
 import com.oneco.backend.dailycontent.domain.quiz.QuestionOrder;
 import com.oneco.backend.dailycontent.domain.quiz.Quiz;
 import com.oneco.backend.dailycontent.domain.quiz.QuizOptions;
-import com.oneco.backend.dailycontent.infrastructure.converter.DaySequenceConverter;
 import com.oneco.backend.global.entity.BaseTimeEntity;
 import com.oneco.backend.global.exception.BaseException;
 
@@ -21,7 +20,6 @@ import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.AttributeOverrides;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
-import jakarta.persistence.Convert;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -57,7 +55,6 @@ public class DailyContent extends BaseTimeEntity {
 	@AttributeOverride(name = "value", column = @Column(name = "category_id", nullable=false))
 	private CategoryId categoryId;
 
-	@Convert(converter = DaySequenceConverter.class)
 	private DaySequence daySequence;
 
 	@Embedded

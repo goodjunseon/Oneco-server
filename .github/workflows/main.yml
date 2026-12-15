@@ -27,7 +27,7 @@ jobs:
 
       # --- gradle 파일들 캐싱 ---
       - name: Gradle Caching
-        uses: actions/cache@v3
+        uses: actions/cache@v4
         with:
           path: |
             ~/.gradle/caches
@@ -43,7 +43,7 @@ jobs:
 
       # --- Gradle 빌드 액션을 이용해서 프로젝트 빌드 ---
       - name: Build with Gradle
-        run: ./gradlew build -x test
+        run: ./gradlew build
         working-directory: oneco
 
       # --- Docker Buildx 설정 (캐시 사용하려면 필요) ---
